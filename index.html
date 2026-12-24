@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="迷乱奇境英雄高胜率流派、局内装备胜率与自动识别叠加层。每次打开都会在线生成最新内存快照。"
+    />
+    <meta name="theme-color" content="#0c0b12" />
+    <title>迷乱奇境 · 流派实验室</title>
+    <script>
+      if (window.location.pathname.startsWith('/overlay')) {
+        document.documentElement.classList.add('overlay-mode');
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+{
+  "name": "midway-build-lab",
+  "version": "1.0.0",
+  "private": true,
+  "main": "desktop/main.mjs",
+  "type": "module",
+  "description": "迷乱奇境英雄流派与装备胜率在线速查",
+  "scripts": {
+    "dev": "node server.mjs --dev",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server.mjs",
+    "desktop": "npm run build && electron .",
+    "desktop:dev": "electron . --dev",
+    "desktop:smoke": "npm run build && electron . --smoke-test",
+    "test": "vitest run",
+    "check": "npm run test && npm run build"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^5.1.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
