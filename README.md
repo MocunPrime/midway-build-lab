@@ -72,6 +72,21 @@ npm run desktop:smoke    # 无界面冒烟测试：控制窗口、透明叠加�
 
 如果不想安装 GSI，仍然可以只使用网页版手动选择英雄查看流派与装备推荐，但自动识别和局内叠加层不可用。
 
+### 下载 Windows 安装包
+
+在 [GitHub Releases](https://github.com/MocunPrime/midway-build-lab/releases) 下载：
+
+- **安装版**：`MidwayBuildLab-Setup-<版本>-win-x64.exe`（可选安装目录，创建桌面与开始菜单快捷方式）。
+- **便携版**：`MidwayBuildLab-Portable-<版本>-win-x64.exe`（单文件，双击即用，无需安装）。
+
+安装包未做代码签名，首次运行如遇 Windows SmartScreen 提示，请选择“更多信息 → 仍要运行”。应用每次启动都会在线校验上游版本并在内存中生成最新快照，不携带离线统计数据。
+
+自行打包 Windows 桌面端（生成安装版与便携版到 `release/` 目录）：
+
+```bash
+npm run dist:win
+```
+
 ## 环境变量
 
 复制 `.env.example` 为 `.env` 后按需修改：

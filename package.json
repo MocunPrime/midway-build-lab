@@ -5,6 +5,9 @@
   "main": "desktop/main.mjs",
   "type": "module",
   "description": "迷乱奇境英雄流派与装备胜率在线速查",
+  "author": "MocunPrime",
+  "license": "MIT",
+  "homepage": "https://github.com/MocunPrime/midway-build-lab",
   "scripts": {
     "dev": "node server.mjs --dev",
     "build": "tsc --noEmit && vite build",
@@ -13,7 +16,9 @@
     "desktop:dev": "electron . --dev",
     "desktop:smoke": "npm run build && electron . --smoke-test",
     "test": "vitest run",
-    "check": "npm run test && npm run build"
+    "check": "npm run test && npm run build",
+    "dist:win": "npm run build && electron-builder --win --publish never",
+    "release:win": "npm run build && electron-builder --win --publish always"
   },
   "engines": {
     "node": ">=20.19"
@@ -32,8 +37,59 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.mocunprime.midway-build-lab",
+    "productName": "迷乱奇境流派实验室",
+    "copyright": "Copyright © 2026 MocunPrime",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "server/**/*",
+      "server.mjs",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "MidwayBuildLab-${version}-win-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "迷乱奇境流派实验室",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "artifactName": "MidwayBuildLab-Setup-${version}-win-x64.${ext}"
+    },
+    "portable": {
+      "artifactName": "MidwayBuildLab-Portable-${version}-win-x64.${ext}"
+    }
   }
 }
