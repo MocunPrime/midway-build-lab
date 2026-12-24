@@ -101,9 +101,9 @@ export function GsiSetupCard() {
         <div className="gsi-setup-title-wrap">
           <span className="gsi-setup-icon"><SwitchIcon size={22} /></span>
           <div>
-            <span className="eyebrow"><ShieldIcon size={13} /> AUTO HERO DETECTION · IN-GAME OVERLAY</span>
-            <h2 id="gsi-setup-title">自动识别英雄与透明叠加层</h2>
-            <p>通过 Dota 2 官方 GSI 自动判断你当前选中的英雄，并在迷乱奇境局内显示高胜率流派与装备推荐。</p>
+            <span className="eyebrow"><ShieldIcon size={13} /> REQUIRED GSI · AUTO HERO DETECTION · SHOP MARKS</span>
+            <h2 id="gsi-setup-title">GSI（必选项）：自动识别英雄、叠加层与商店标记</h2>
+            <p>GSI 是自动识别、透明叠加层与商店购买标记的必选项。同一份配置会判断你选中的英雄和流派，把购买 1 / 2 / 3 直接标到原生 Dota 商店，并驱动完整局内助手。</p>
           </div>
         </div>
 
@@ -143,7 +143,7 @@ export function GsiSetupCard() {
             <div className={`gsi-status-item ${configReady ? 'is-ok' : 'is-warn'}`}>
               <span className="gsi-status-mark">{configReady ? <CheckIcon size={14} /> : <AlertIcon size={14} />}</span>
               <div>
-                <small>GSI 配置文件</small>
+                <small>GSI 配置（必选）</small>
                 <b>
                   {configReady
                     ? `已安装 · 端口 ${status.port}`
@@ -209,7 +209,7 @@ export function GsiSetupCard() {
                   ? '未自动找到 Dota 2。可将环境变量 STEAM_PATH 设为 Steam 根目录后重启应用。'
                   : status.installed && !status.portMatches
                     ? `检测到配置端口已过期，请点击“更新 GSI 配置”。当前本机服务端口为 ${status.port}。`
-                    : '完成左侧配置后，重启 Dota 2；进入迷乱奇境并锁定英雄，叠加层会自动出现。'}
+                    : '完成上述必选配置后重启 Dota 2；进入迷乱奇境并锁定英雄，叠加层与商店标记会自动出现。'}
               </span>
             </div>
           )}
@@ -218,6 +218,7 @@ export function GsiSetupCard() {
             <div className="gsi-shortcuts">
               <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> 切换叠加层鼠标穿透 / 可交互</span>
               <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> 显示 / 隐藏叠加层</span>
+              <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 打开完整局内助手</span>
             </div>
             <div className="gsi-setup-actions">
               {status.installed && (

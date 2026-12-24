@@ -23,6 +23,8 @@ export function buildGsiConfig(port) {
         "draft"         "1"
         "items"         "1"
         "abilities"     "1"
+        "wearables"     "1"
+        "events"        "1"
     }
 }
 `;

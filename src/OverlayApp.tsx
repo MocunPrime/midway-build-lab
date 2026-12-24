@@ -13,6 +13,12 @@ import {
 } from './components/Icons';
 import { SmartImage } from './components/SmartImage';
 import {
+  PlusPickSection,
+  PlusRunSections,
+  PlusStatusFooter,
+  hasPlusRunContent,
+} from './components/PlusOverlaySections';
+import {
   clampPercent,
   confidenceLabel,
   familyTone,
@@ -30,10 +36,14 @@ import {
   useLiveState,
   useOverlayWindowMode,
 } from './lib/liveState';
-import { findHeroForLiveState, getOverlayItemRecommendations } from './lib/overlayViewModel';
+import {
+  findHeroByAnyId,
+  findHeroForLiveState,
+  getOverlayItemRecommendations,
+} from './lib/overlayViewModel';
 import { fetchOnlineSnapshot } from './lib/snapshotClient';
 import type { CatalogItem, Snapshot } from './types';
-import type { OverlayMode } from './desktop';
+import type { OverlayMode, PlusStatus, PlusView } from './desktop';
 
 const desktopApi = window.midwayDesktop;
 const isDesktop = desktopApi?.isDesktop === true;
@@ -100,6 +110,8 @@ function OverlayShortcutHint({ visible }: { visible: boolean }) {
       <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> 切换交互</span>
       <i />
       <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> 显示 / 隐藏</span>
+      <i />
+      <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 完整助手</span>
     </div>
   );
 }
@@ -111,6 +123,8 @@ export default function OverlayApp() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const [snapshotError, setSnapshotError] = useState<string | null>(null);
+  const [plusStatus, setPlusStatus] = useState<PlusStatus | null>(null);
+  const [plusView, setPlusView] = useState<PlusView | null>(null);
 
   const loadSnapshot = useCallback(async (force = false, signal?: AbortSignal) => {
     setSnapshotLoading(true);
@@ -132,11 +146,66 @@ export default function OverlayApp() {
     return () => controller.abort();
   }, [loadSnapshot]);
 
-  const active = Boolean(demoState || (live?.connected && live.isMidwayMode));
-  const hero = useMemo(
-    () => (active && snapshot ? findHeroForLiveState(snapshot, live?.hero || null) : null),
-    [active, live?.hero, snapshot],
+  useEffect(() => {
+    if (!isDesktop || !desktopApi) return;
+    let alive = true;
+    void desktopApi
+      .getPlusStatus()
+      .then((next) => {
+        if (alive && next) setPlusStatus(next);
+      })
+      .catch(() => undefined);
+    void desktopApi
+      .getPlusView()
+      .then((next) => {
+        if (alive && next) setPlusView(next);
+      })
+      .catch(() => undefined);
+    const offStatus = desktopApi.onPlusStatus((next) => {
+      if (alive) setPlusStatus(next);
+    });
+    const offView = desktopApi.onPlusView((next) => {
+      if (alive) setPlusView(next);
+    });
+    return () => {
+      alive = false;
+      offStatus?.();
+      offView?.();
+    };
+  }, []);
+
+  const openPlusWindow = useCallback(() => {
+    safeDesktopCall(desktopApi?.openPlusWindow());
+  }, []);
+
+  const pickStyleOf = useCallback(
+    (heroId: string) => {
+      const picked = snapshot ? findHeroByAnyId(snapshot, heroId) : null;
+      const style = picked?.styles[0];
+      return style ? { focus: style.focus, winrate: style.winrate } : null;
+    },
+    [snapshot],
   );
+
+  const liveHero = live?.hero || null;
+  const plusHero = isDesktop ? plusView?.hero || null : null;
+  const plusPickActive = Boolean(
+    isDesktop && plusView?.state === 'pick' && plusView.pick?.best?.length,
+  );
+  const active = Boolean(
+    demoState ||
+      (live?.connected && live.isMidwayMode) ||
+      plusPickActive ||
+      (isDesktop && (plusHero?.id || hasPlusRunContent(plusView))),
+  );
+  const hasDetectedHero = Boolean(liveHero || plusHero?.id);
+  const hero = useMemo(() => {
+    if (!active || !snapshot) return null;
+    return (
+      findHeroForLiveState(snapshot, liveHero) ||
+      (plusHero?.id ? findHeroByAnyId(snapshot, plusHero.id) : null)
+    );
+  }, [active, liveHero, plusHero?.id, snapshot]);
   const bestStyle = hero?.styles[0] || null;
   const itemPicks = useMemo(
     () => (hero && snapshot ? getOverlayItemRecommendations(hero, snapshot, 6) : []),
@@ -171,12 +240,29 @@ export default function OverlayApp() {
     );
   }
 
-  // The transparent desktop window stays completely out of the way until a Midway match
-  // reports a confirmed local hero through GSI.
-  if (!active) return null;
-  if (!live) return null;
+  if (plusPickActive && plusView) {
+    return (
+      <main className="ov-stage">
+        <section className={`ov-card ${overlayMode.interactive ? 'is-interactive' : ''}`}>
+          <OverlayTopbar isDesktopMode={isDesktop} mode={overlayMode} pill="选人阶段 · GSI" />
+          <div className="ov-scroll">
+            <PlusPickSection view={plusView} status={plusStatus} styleOf={pickStyleOf} />
+            <PlusStatusFooter status={plusStatus} />
+            <div className="ov-plus-pick-help">
+              锁定英雄后自动切换到局内出装；点右上角“穿透”或按 Ctrl+Shift+O 可滚动查看全部内容。
+            </div>
+          </div>
+          <OverlayShortcutHint visible={isDesktop} />
+        </section>
+      </main>
+    );
+  }
 
-  if (!live.hero) {
+  // The transparent desktop window stays completely out of the way until GSI confirms
+  // either a hero for this match or a pick screen with a recommendation.
+  if (!active) return null;
+
+  if (!hasDetectedHero) {
     return (
       <main className="ov-stage">
         <section className="ov-card ov-card--status">
@@ -188,7 +274,7 @@ export default function OverlayApp() {
             <p>锁定英雄后会自动匹配高胜率流派和装备，无需在叠加层里手动选择。</p>
             <div className="ov-context-row">
               <span><i className="ov-dot ov-dot--live" /> 已进入迷乱奇境</span>
-              {live.gameState && <span>{live.gameState.replace('DOTA_GAMERULES_STATE_', '')}</span>}
+              {live?.gameState && <span>{live.gameState.replace('DOTA_GAMERULES_STATE_', '')}</span>}
             </div>
           </div>
           <OverlayShortcutHint visible={isDesktop} />
@@ -197,7 +283,11 @@ export default function OverlayApp() {
     );
   }
 
-  const recognizedName = hero?.nameZh || live.hero.id.replace(/_/g, ' ').toUpperCase();
+  const recognizedName =
+    hero?.nameZh ||
+    plusHero?.name ||
+    liveHero?.id.replace(/_/g, ' ').toUpperCase() ||
+    '当前英雄';
 
   if (!snapshot) {
     return (
@@ -238,13 +328,17 @@ export default function OverlayApp() {
   if (!hero) {
     return (
       <main className="ov-stage">
-        <section className="ov-card ov-card--status">
+        <section className={`ov-card ${overlayMode.interactive ? 'is-interactive' : ''}`}>
           <OverlayTopbar isDesktopMode={isDesktop} mode={overlayMode} pill="已自动识别英雄" />
-          <div className="ov-status-body">
-            <span className="ov-status-icon"><AlertIcon size={25} /></span>
-            <div className="ov-eyebrow">自动识别结果：{live.hero.rawName}</div>
-            <h1>当前快照暂无此英雄</h1>
-            <p>已检测到你选了该英雄，但本次 31 位英雄的在线统计中没有匹配项，因此不展示猜测数据。</p>
+          <div className="ov-scroll">
+            <div className="ov-empty-inline">
+              <AlertIcon size={17} />
+              <span>
+                已识别 {recognizedName}，但主程序的在线快照没有该英雄的公开统计；下方仍显示局内助手的实时建议。
+              </span>
+            </div>
+            <PlusRunSections view={plusView} status={plusStatus} onOpenWindow={openPlusWindow} />
+            <PlusStatusFooter status={plusStatus} />
           </div>
           <OverlayShortcutHint visible={isDesktop} />
         </section>
@@ -271,8 +365,8 @@ export default function OverlayApp() {
                 fallbackText={hero.nameZh.slice(0, 1)}
                 eager
               />
-              {live.hero.level !== null && live.hero.level > 0 && (
-                <span className="ov-level">Lv.{live.hero.level}</span>
+              {liveHero?.level !== null && liveHero?.level !== undefined && liveHero.level > 0 && (
+                <span className="ov-level">Lv.{liveHero.level}</span>
               )}
             </div>
             <div className="ov-hero-copy">
@@ -299,6 +393,8 @@ export default function OverlayApp() {
               </div>
             </div>
           </div>
+
+          <PlusRunSections view={plusView} status={plusStatus} onOpenWindow={openPlusWindow} />
 
           {bestStyle ? (
             <div className={`ov-best ov-best--${familyTone(bestStyle.family)}`}>
@@ -426,6 +522,7 @@ export default function OverlayApp() {
             <span><ClockIcon size={12} /> 在线快照 {formatDateTime(snapshot.meta.generatedAt)}</span>
             <span>条件胜率，仅供选装参考</span>
           </div>
+          <PlusStatusFooter status={plusStatus} />
         </div>
 
         <OverlayShortcutHint visible={isDesktop} />

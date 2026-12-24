@@ -29,7 +29,12 @@ function requestPort(req, fallbackPort) {
   return Number.isInteger(port) && port > 0 ? port : fallbackPort;
 }
 
-export async function createApiApp({ gsiHub = getDefaultGsiHub(), fallbackPort = 4173 } = {}) {
+/** @param {any} [options] 注入 GSI hub、端口与 GSI 转发回调 */
+export async function createApiApp({
+  gsiHub = getDefaultGsiHub(),
+  fallbackPort = 4173,
+  onGsiPayload = null,
+} = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(
@@ -82,6 +87,14 @@ export async function createApiApp({ gsiHub = getDefaultGsiHub(), fallbackPort =
       }
       try {
         const state = gsiHub.ingest(req.body);
+        try {
+          const pending = onGsiPayload?.(req.body);
+          if (pending && typeof pending.catch === 'function') {
+            pending.catch((error) => console.error('[plus-sidecar] GSI 转发失败', error));
+          }
+        } catch (error) {
+          console.error('[plus-sidecar] GSI 转发失败', error);
+        }
         res.set('Cache-Control', 'no-store');
         res.status(200).json({ ok: true, revision: state.revision });
       } catch (error) {
@@ -239,6 +252,7 @@ async function listenWithFallback(app, port, host, autoIncrement) {
   throw lastError || new Error(`端口 ${port} 无法监听`);
 }
 
+/** @param {any} [options] 注入服务端口、静态目录与 GSI 转发回调 */
 export async function startAppServer({
   rootDir,
   staticDir,
@@ -247,9 +261,10 @@ export async function startAppServer({
   autoIncrement = false,
   dev = false,
   gsiHub = getDefaultGsiHub(),
+  onGsiPayload = null,
 } = {}) {
   const basePort = Number(port) || 4173;
-  const app = await createApiApp({ gsiHub, fallbackPort: basePort });
+  const app = await createApiApp({ gsiHub, fallbackPort: basePort, onGsiPayload });
   try {
     await attachFrontend(app, { rootDir, staticDir, dev });
   } catch (error) {

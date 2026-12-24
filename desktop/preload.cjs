@@ -24,4 +24,20 @@ contextBridge.exposeInMainWorld('midwayDesktop', {
     ipcRenderer.on('desktop:update-state', listener);
     return () => ipcRenderer.removeListener('desktop:update-state', listener);
   },
+  getPlusStatus: () => ipcRenderer.invoke('desktop:get-plus-status'),
+  getPlusView: () => ipcRenderer.invoke('desktop:get-plus-view'),
+  openPlusWindow: () => ipcRenderer.invoke('desktop:open-plus-window'),
+  actPlus: (what, key = '', val = true) => ipcRenderer.invoke('desktop:plus-act', { what, key, val }),
+  onPlusStatus: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, status) => callback(status);
+    ipcRenderer.on('desktop:plus-status', listener);
+    return () => ipcRenderer.removeListener('desktop:plus-status', listener);
+  },
+  onPlusView: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, view) => callback(view);
+    ipcRenderer.on('desktop:plus-view', listener);
+    return () => ipcRenderer.removeListener('desktop:plus-view', listener);
+  },
 });

@@ -16,9 +16,11 @@ function normalizedHeroId(value: string): string {
   return withoutPrefix;
 }
 
-export function findHeroForLiveState(snapshot: Snapshot, liveHero: GsiHeroState | null): Hero | null {
-  if (!liveHero) return null;
-  const target = normalizedHeroId(liveHero.id);
+/** Match a snapshot hero from any id shape: slug, npc_dota_hero_*, hero_* or Valve alias. */
+export function findHeroByAnyId(snapshot: Snapshot, rawId: string | null | undefined): Hero | null {
+  if (!rawId) return null;
+  const target = normalizedHeroId(rawId);
+  if (!target) return null;
   return (
     snapshot.heroes.find((hero) => {
       const id = normalizedHeroId(hero.id);
@@ -26,6 +28,11 @@ export function findHeroForLiveState(snapshot: Snapshot, liveHero: GsiHeroState 
       return id === target || slug === target;
     }) || null
   );
+}
+
+export function findHeroForLiveState(snapshot: Snapshot, liveHero: GsiHeroState | null): Hero | null {
+  if (!liveHero) return null;
+  return findHeroByAnyId(snapshot, liveHero.id);
 }
 
 export function getOverlayItemRecommendations(

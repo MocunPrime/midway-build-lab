@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { findHeroForLiveState, getOverlayItemRecommendations } from '../src/lib/overlayViewModel';
+import {
+  findHeroByAnyId,
+  findHeroForLiveState,
+  getOverlayItemRecommendations,
+} from '../src/lib/overlayViewModel';
 import type { CatalogItem, Hero, HeroItemStat, Snapshot } from '../src/types';
 import type { GsiHeroState } from '../src/lib/liveState';
 
@@ -75,6 +79,11 @@ describe('overlay view model', () => {
     expect(findHeroForLiveState(snapshot, liveHero('npc_dota_hero_invoker'))?.id).toBe('invoker');
     expect(findHeroForLiveState(snapshot, liveHero('windranger'))).toBeNull();
     expect(findHeroForLiveState(snapshot, null)).toBeNull();
+    expect(findHeroByAnyId(snapshot, 'npc_dota_hero_invoker')?.id).toBe('invoker');
+    expect(findHeroByAnyId(snapshot, 'hero_invoker')?.id).toBe('invoker');
+    expect(findHeroByAnyId(snapshot, '  INVOKER  ')?.id).toBe('invoker');
+    expect(findHeroByAnyId(snapshot, '')).toBeNull();
+    expect(findHeroByAnyId(snapshot, undefined)).toBeNull();
   });
 
   it('prefers well-sampled items and sorts them by weighted recommendation', () => {

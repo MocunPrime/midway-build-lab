@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApiApp, isLoopbackAddress } from '../server/app.mjs';
 import { GsiHub } from '../server/gsi.mjs';
 
@@ -17,9 +17,13 @@ const fixture = {
   hero: { name: 'npc_dota_hero_invoker', level: 2 },
 };
 
-async function startTestServer() {
+interface TestServerOptions {
+  onGsiPayload?: (payload: unknown) => unknown;
+}
+
+async function startTestServer(options: TestServerOptions = {}) {
   const hub = new GsiHub();
-  const app = await createApiApp({ gsiHub: hub });
+  const app = await createApiApp({ gsiHub: hub, onGsiPayload: options.onGsiPayload });
   const server = await new Promise<Server>((resolve) => {
     const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
   });
@@ -124,5 +128,72 @@ describe('GSI and live-state API', () => {
 
     controller.abort();
     await reader!.cancel().catch(() => undefined);
+  });
+});
+
+describe('GSI forwarding to the in-game assistant', () => {
+  it('forwards valid Dota payloads to the callback unchanged', async () => {
+    const received: unknown[] = [];
+    const { baseUrl } = await startTestServer({
+      onGsiPayload: (payload) => {
+        received.push(payload);
+        return true;
+      },
+    });
+    const response = await fetch(`${baseUrl}/api/gsi`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fixture),
+    });
+    expect(response.status).toBe(200);
+    expect(received).toEqual([fixture]);
+  });
+
+  it('does not forward non-Dota payloads', async () => {
+    const received: unknown[] = [];
+    const { baseUrl } = await startTestServer({
+      onGsiPayload: (payload) => {
+        received.push(payload);
+      },
+    });
+    const response = await fetch(`${baseUrl}/api/gsi`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: { name: 'Counter-Strike', appid: 730 } }),
+    });
+    expect(response.status).toBe(400);
+    expect(received).toEqual([]);
+  });
+
+  it('still returns 200 when the forwarding callback throws or rejects', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const throwing = await startTestServer({
+        onGsiPayload: () => {
+          throw new Error('sync boom');
+        },
+      });
+      const first = await fetch(`${throwing.baseUrl}/api/gsi`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fixture),
+      });
+      expect(first.status).toBe(200);
+      expect(await first.json()).toMatchObject({ ok: true });
+
+      const rejecting = await startTestServer({
+        onGsiPayload: () => Promise.reject(new Error('async boom')),
+      });
+      const second = await fetch(`${rejecting.baseUrl}/api/gsi`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fixture),
+      });
+      expect(second.status).toBe(200);
+      expect(await second.json()).toMatchObject({ ok: true });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

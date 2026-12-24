@@ -13,4 +13,6 @@ release/
 *.asar
 *.dmg
 *.exe
+!desktop/vendor/mom-plus.exe
 .patches/
+.research-plus/

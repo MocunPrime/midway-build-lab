@@ -3,6 +3,7 @@ import { AppFooter } from './components/AppFooter';
 import { AppHeader } from './components/AppHeader';
 import { AppUpdateCard } from './components/AppUpdateCard';
 import { GsiSetupCard } from './components/GsiSetupCard';
+import { PlusAssistantCard } from './components/PlusAssistantCard';
 import { HeroStage } from './components/HeroStage';
 import { ItemStage } from './components/ItemStage';
 import { LoadingScreen, ErrorScreen } from './components/LoadingScreen';
@@ -165,6 +166,7 @@ export default function App() {
       <main className="app-main">
         <SnapshotStrip snapshot={snapshot} />
         <GsiSetupCard />
+        <PlusAssistantCard />
         <AppUpdateCard />
 
         {refreshError && (

@@ -36,7 +36,7 @@ describe('GSI config generation', () => {
   it('writes the loopback endpoint and all required data sections', () => {
     const config = buildGsiConfig(17421);
     expect(config).toContain('"uri"           "http://127.0.0.1:17421/api/gsi"');
-    for (const section of ['provider', 'map', 'player', 'hero', 'draft', 'items', 'abilities']) {
+    for (const section of ['provider', 'map', 'player', 'hero', 'draft', 'items', 'abilities', 'wearables', 'events']) {
       expect(config).toContain(`"${section}"`);
     }
     expect(buildGsiConfig(99999)).toContain(':65535/api/gsi');

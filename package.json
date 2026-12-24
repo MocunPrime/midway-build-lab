@@ -1,6 +1,6 @@
 {
   "name": "midway-build-lab",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "main": "desktop/main.mjs",
   "type": "module",
@@ -56,7 +56,8 @@
       "desktop/**/*",
       "server/**/*",
       "server.mjs",
-      "package.json"
+      "package.json",
+      "!desktop/vendor/**/*"
     ],
     "asar": true,
     "win": {
@@ -98,6 +99,16 @@
         "owner": "MocunPrime",
         "repo": "midway-build-lab",
         "releaseType": "release"
+      }
+    ],
+    "extraResources": [
+      {
+        "from": "desktop/vendor/mom-plus.exe",
+        "to": "mom-plus/mom-plus.exe"
+      },
+      {
+        "from": "desktop/vendor/LICENSE-midway-of-madness-plus.txt",
+        "to": "mom-plus/LICENSE-midway-of-madness-plus.txt"
       }
     ]
   }
