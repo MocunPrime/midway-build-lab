@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppFooter } from './components/AppFooter';
 import { AppHeader } from './components/AppHeader';
+import { AppUpdateCard } from './components/AppUpdateCard';
 import { GsiSetupCard } from './components/GsiSetupCard';
 import { HeroStage } from './components/HeroStage';
 import { ItemStage } from './components/ItemStage';
@@ -164,6 +165,7 @@ export default function App() {
       <main className="app-main">
         <SnapshotStrip snapshot={snapshot} />
         <GsiSetupCard />
+        <AppUpdateCard />
 
         {refreshError && (
           <div className="warning-banner warning-banner--strong refresh-error" role="alert">

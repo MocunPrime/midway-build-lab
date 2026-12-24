@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+﻿const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('midwayDesktop', {
   isDesktop: true,
@@ -13,5 +13,15 @@ contextBridge.exposeInMainWorld('midwayDesktop', {
     const listener = (_event, mode) => callback(mode);
     ipcRenderer.on('desktop:overlay-mode', listener);
     return () => ipcRenderer.removeListener('desktop:overlay-mode', listener);
+  },
+  getUpdateState: () => ipcRenderer.invoke('desktop:get-update-state'),
+  checkForUpdates: () => ipcRenderer.invoke('desktop:check-for-updates'),
+  installUpdate: () => ipcRenderer.invoke('desktop:install-update'),
+  openReleasePage: () => ipcRenderer.invoke('desktop:open-release-page'),
+  onUpdateState: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, state) => callback(state);
+    ipcRenderer.on('desktop:update-state', listener);
+    return () => ipcRenderer.removeListener('desktop:update-state', listener);
   },
 });

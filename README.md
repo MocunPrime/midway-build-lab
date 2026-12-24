@@ -87,6 +87,19 @@ npm run desktop:smoke    # 无界面冒烟测试：控制窗口、透明叠加�
 npm run dist:win
 ```
 
+### 自动更新
+
+从 **v1.1.0** 起，打包后的 Windows exe 会从 [GitHub Releases](https://github.com/MocunPrime/midway-build-lab/releases) 检查更新：
+
+- **安装版**：启动后自动检查，此后每 4 小时检查一次。发现新版后通过 `electron-updater` 读取发布资产中的 `latest.yml`，在后台下载安装包；控制窗口会显示下载进度，下载完成后弹出提示，可立即“重启并安装”，也可稍后从控制窗口继续。
+- **便携版**：由于单文件 exe 无法安全地原地替换自身，应用会通过 GitHub Releases API 检查版本；发现新版后显示“前往下载”，打开对应的便携版资产链接，由你手动替换。
+- **手动检查**：控制窗口的“桌面端自动更新”卡片会显示当前版本、检查状态、版本说明和上次检查时间，也可手动检查、重试或打开 GitHub Releases。
+- **开发模式与冒烟测试**：不会自动访问 GitHub。自动更新只访问 GitHub Releases，不会创建或保存离线统计快照，在线快照策略保持不变。
+
+> 从 v1.0.0 升级时需要先手动安装一次 v1.1.0；旧版本身尚未包含自动更新模块，此后安装版即可自动接收新版本。
+
+维护者发布新版时，GitHub Release 必须同时上传安装版 exe、对应的 `.blockmap` 文件和 `latest.yml`；便携版 exe 也需一并上传，供便携版下载链接使用。`latest.yml` 中的 `path` 必须指向实际上传的安装版文件名。
+
 ## 环境变量
 
 复制 `.env.example` 为 `.env` 后按需修改：

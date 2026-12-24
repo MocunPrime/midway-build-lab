@@ -12,6 +12,7 @@ import {
   shell,
 } from 'electron';
 import { startAppServer } from '../server/app.mjs';
+import { createUpdateManager } from './updater.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -41,6 +42,7 @@ if (!gotSingleInstanceLock) {
   let overlayWindow = null;
   let shuttingDown = false;
   let shutdownComplete = false;
+  let updateManager = null;
   const overlayMode = { visible: true, interactive: false };
 
   function trustedSender(event) {
@@ -56,6 +58,13 @@ if (!gotSingleInstanceLock) {
   function broadcastOverlayMode() {
     if (!overlayWindow || overlayWindow.isDestroyed()) return;
     overlayWindow.webContents.send('desktop:overlay-mode', { ...overlayMode });
+  }
+
+  function broadcastUpdateState(state) {
+    for (const window of [controlWindow, overlayWindow]) {
+      if (!window || window.isDestroyed()) continue;
+      window.webContents.send('desktop:update-state', state);
+    }
   }
 
   function setOverlayInteractive(interactive, { focus = false } = {}) {
@@ -111,6 +120,26 @@ if (!gotSingleInstanceLock) {
     ipcMain.handle('desktop:show-control-window', (event) => {
       if (!trustedSender(event)) throw new Error('不受信任的请求来源');
       return showControlWindow();
+    });
+
+    ipcMain.handle('desktop:get-update-state', (event) => {
+      if (!trustedSender(event)) throw new Error('不受信任的请求来源');
+      return updateManager?.getState() || null;
+    });
+
+    ipcMain.handle('desktop:check-for-updates', (event) => {
+      if (!trustedSender(event)) throw new Error('不受信任的请求来源');
+      return updateManager?.check() || null;
+    });
+
+    ipcMain.handle('desktop:install-update', (event) => {
+      if (!trustedSender(event)) throw new Error('不受信任的请求来源');
+      return updateManager?.install() ?? false;
+    });
+
+    ipcMain.handle('desktop:open-release-page', (event) => {
+      if (!trustedSender(event)) throw new Error('不受信任的请求来源');
+      return updateManager?.openReleasePage() ?? false;
     });
   }
 
@@ -225,13 +254,19 @@ if (!gotSingleInstanceLock) {
     });
 
     Menu.setApplicationMenu(null);
+    updateManager = createUpdateManager({
+      autoCheck: !smokeTest,
+      onChange: broadcastUpdateState,
+    });
     registerIpcHandlers();
     const loaded = await Promise.all([createControlWindow(), createOverlayWindow()]);
     registerGlobalShortcuts();
+    updateManager.start();
 
     console.log(`迷乱奇境桌面端已启动: ${running.url}`);
     console.log(`GSI 接收地址: http://127.0.0.1:${running.port}/api/gsi`);
     console.log('全局快捷键: Ctrl+Shift+O 切换鼠标穿透，Ctrl+Shift+H 显示或隐藏叠加层。');
+    console.log('自动更新：已安装版通过 GitHub Releases 后台更新，便携版会提示前往 GitHub 下载新版。');
 
     if (smokeTest) {
       await loaded;
@@ -282,6 +317,7 @@ if (!gotSingleInstanceLock) {
     if (shuttingDown) return;
     shuttingDown = true;
     globalShortcut.unregisterAll();
+    updateManager?.stop();
     for (const window of [overlayWindow, controlWindow]) {
       if (window && !window.isDestroyed()) window.destroy();
     }

@@ -13,3 +13,4 @@ release/
 *.asar
 *.dmg
 *.exe
+.patches/
